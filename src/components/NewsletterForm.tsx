@@ -135,7 +135,7 @@ export default function NewsletterForm({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder={COPY.newsletter.placeholder}
-            aria-label={COPY.newsletter.placeholder}
+            aria-label={COPY.newsletter.emailLabel}
             autoComplete="email"
             // `bg-cream` inside a white pill: white-on-white would leave the
             // field edge as the only thing separating the two, and at 42px in
