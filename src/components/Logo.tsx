@@ -20,11 +20,24 @@ import Link from 'next/link'
  * is the first thing that has to give, and the layout hides it with
  * `hidden xl:block` rather than shipping a second, shorter logo.
  */
+/*
+ * The line under the wordmark, overridable from the admin.
+ *
+ * A DEFAULT rather than a required prop: Logo is rendered twice in the layout
+ * (header and footer) and the two must never drift, and a site whose admin has
+ * set nothing — or whose copy endpoint was unreachable — has to go on showing
+ * this exact string. `tagline={undefined}` therefore lands here, which is what
+ * the layout passes when the field is unset.
+ */
+const DEFAULT_TAGLINE = 'Casino offers, decoded'
+
 export default function Logo({
   className = '',
   taglineClassName = '',
   onDark = false,
+  tagline = DEFAULT_TAGLINE,
 }: {
+  tagline?: string
   className?: string
   taglineClassName?: string
   onDark?: boolean
@@ -47,7 +60,7 @@ export default function Logo({
           affliliate<span className={onDark ? 'text-accent' : 'text-brand'}>.com</span>
         </span>
         <span className={`mt-[5px] text-[10.5px] font-semibold uppercase tracking-[0.2em] ${onDark ? 'text-night-muted' : 'text-muted'} ${taglineClassName}`.trim()}>
-          Casino offers, decoded
+          {tagline}
         </span>
         {/* The link's name is its visible text plus this — no aria-label that
             could disagree with what is on screen. */}

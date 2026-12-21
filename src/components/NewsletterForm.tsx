@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { collectDeviceReport } from '@/lib/deviceReport'
 import { COPY } from '@/constants/copy'
+import { useSiteCopy } from '@/components/SiteCopy'
 import { useToast } from '@/components/ToastProvider'
 import { isValidEmail } from '@/lib/email'
 
@@ -20,6 +21,7 @@ export default function NewsletterForm({
   compact?: boolean
   className?: string
 }) {
+  const siteCopy = useSiteCopy()
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [website, setWebsite] = useState('')
@@ -53,7 +55,7 @@ export default function NewsletterForm({
         }
 
         setSuggestedEmail(data.suggested_email ?? null)
-        toast(data.errors?.email?.[0] ?? data.message ?? COPY.newsletter.error, 'error')
+        toast(data.errors?.email?.[0] ?? data.message ?? (siteCopy.newsletter_error ?? COPY.newsletter.error), 'error')
         return
       }
       // The API reports whether a verification email is actually going out
@@ -64,10 +66,10 @@ export default function NewsletterForm({
       const { email_sent: emailSent } = (await res.json().catch(() => ({}))) as { email_sent?: boolean }
 
       // Keep the form in place; confirm via a top-corner toast.
-      toast(emailSent === false ? COPY.newsletter.successNoEmail : COPY.newsletter.success, 'success')
+      toast(emailSent === false ? (siteCopy.newsletter_success_no_email ?? COPY.newsletter.successNoEmail) : (siteCopy.newsletter_success ?? COPY.newsletter.success), 'success')
       setEmail('')
     } catch {
-      toast(COPY.newsletter.error, 'error')
+      toast((siteCopy.newsletter_error ?? COPY.newsletter.error), 'error')
     } finally {
       setLoading(false)
     }
@@ -78,20 +80,22 @@ export default function NewsletterForm({
       {/* The strip's introduction. The compact form drops it: see above. */}
       {!compact && (
         <div className="min-w-0 flex-[1_1_360px]">
-          <p className="font-display text-[19px] leading-tight text-ink">{COPY.newsletter.title}</p>
+          <p className="font-display text-[19px] leading-tight text-ink">{(siteCopy.newsletter_title ?? COPY.newsletter.title)}</p>
           {/* 14px on a phone, 13px from `sm` up. Below `lg` this strip is the
             ONLY subscribe path on the site (the header pill drops its form),
             so the line that explains what you get has to clear the project's
             14px phone readability floor — which the globals.css rule only
             raises for `.text-xs`, not for a literal size. */}
-        <p className="mt-0.5 text-sm text-ink-soft sm:text-[13px]">{COPY.newsletter.subtitle}</p>
+        <p className="mt-0.5 text-sm text-ink-soft sm:text-[13px]">{(siteCopy.newsletter_subtitle ?? COPY.newsletter.subtitle)}</p>
         </div>
       )}
 
       <div className={compact ? 'w-full min-w-0' : 'w-full min-w-0 flex-[0_1_420px]'}>
-        {/* Field and button share one row at every width, as in the mockup;
-            `min-w-0` lets the field give way so the button never wraps. */}
-        <form onSubmit={onSubmit} className="relative flex flex-col gap-2 sm:flex-row" aria-label={`${COPY.newsletter.title} ${COPY.newsletter.subtitle}`}>
+        {/* Field and button share one row FROM `sm` up, as in the mockup, and
+            stack below it; `min-w-0` lets the field give way in the row so the
+            button never wraps. The stacked case is why the field's height is a
+            min-height — see the note on the input. */}
+        <form onSubmit={onSubmit} className="relative flex flex-col gap-2 sm:flex-row" aria-label={`${(siteCopy.newsletter_title ?? COPY.newsletter.title)} ${(siteCopy.newsletter_subtitle ?? COPY.newsletter.subtitle)}`}>
 
           {/* HONEYPOT. Never shown, never focusable, never autofilled — a human
               cannot reach it, a naive bot fills every field it finds. The server
@@ -130,29 +134,45 @@ export default function NewsletterForm({
               pointerEvents: 'none',
             }}
           />
+          {/* `flex-1` IS BREAKPOINT-PREFIXED, and that is load-bearing.
+              This form is `flex-col` on a phone and only becomes a row from
+              `sm`. `flex-1` is `flex: 1 1 0%`, and flex-basis applies to the
+              MAIN axis — so in column mode it zeroed the field's HEIGHT and
+              the `h-*` beside it lost: the field shipped ~22px tall, half the
+              button and half the 44px tap target, while the row above `sm`
+              looked correct. In row mode it is still needed, or `w-full`
+              takes the whole line and pushes the button out. */}
           <input
             type="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder={COPY.newsletter.placeholder}
-            aria-label={COPY.newsletter.emailLabel}
+            placeholder={(siteCopy.newsletter_placeholder ?? COPY.newsletter.placeholder)}
+            aria-label={(siteCopy.newsletter_email_label ?? COPY.newsletter.emailLabel)}
             autoComplete="email"
             // `bg-cream` inside a white pill: white-on-white would leave the
-            // field edge as the only thing separating the two, and at 42px in
-            // the header that edge is all a reader has to go on.
-            className={`w-full min-w-0 flex-1 rounded-full border-[1.5px] border-line bg-cream px-4 text-ink placeholder:text-muted focus:border-brand focus:outline-none ${
-              compact ? 'h-[42px] text-sm' : 'h-[46px] text-[15px]'
+            // field edge as the only thing separating the two, and in the
+            // header that edge is all a reader has to go on.
+            //
+            // min-h-11 (44px) in the compact tone, NOT the 42px this shipped
+            // with — a field and its button are tap targets, and 42px is under
+            // the 44px floor the rest of the network holds to. The button
+            // carries the same pair of values, so both move together or the
+            // row goes ragged. `min-h` rather than `h` so the 16px font this
+            // site forces on form fields below 1024px — to stop iOS zooming
+            // the page on focus — cannot crush them back.
+            className={`w-full min-w-0 sm:flex-1 rounded-full border-[1.5px] border-line bg-cream px-4 text-ink placeholder:text-muted focus:border-brand focus:outline-none ${
+              compact ? 'min-h-11 text-sm' : 'min-h-[46px] text-[15px]'
             }`}
           />
           <button
             type="submit"
             disabled={loading}
             className={`btn-or shrink-0 whitespace-nowrap px-[22px] focus-visible:outline-3 focus-visible:outline-offset-2 disabled:opacity-60 ${
-              compact ? 'h-[42px] text-sm' : 'h-[46px] text-[15px]'
+              compact ? 'min-h-11 text-sm' : 'min-h-[46px] text-[15px]'
             }`}
           >
-            {loading ? COPY.newsletter.checking : COPY.newsletter.button}
+            {loading ? (siteCopy.newsletter_checking ?? COPY.newsletter.checking) : (siteCopy.newsletter_button ?? COPY.newsletter.button)}
           </button>
         </form>
 
