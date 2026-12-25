@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { collectDeviceReport } from '@/lib/deviceReport'
 import { COPY } from '@/constants/copy'
-import CountrySelect from '@/components/CountrySelect'
+import CountrySelect, { PICKER_PAD } from '@/components/CountrySelect'
 import { useSiteCopy } from '@/components/SiteCopy'
 import { useToast } from '@/components/ToastProvider'
 import { isValidEmail } from '@/lib/email'
@@ -146,35 +146,38 @@ export default function NewsletterForm({
               button and half the 44px tap target, while the row above `sm`
               looked correct. In row mode it is still needed, or `w-full`
               takes the whole line and pushes the button out. */}
-          {/* The country picker: optional, preselected from the visitor's own
-              address, and sitting before the field so it can be ignored without
-              being in the way of the one thing the form needs. It inherits this
-              form's own text colour rather than carrying one of its own. */}
-          <CountrySelect value={country} onChange={setCountry} className="w-full sm:w-[4.75rem]" />
 
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder={(siteCopy.newsletter_placeholder ?? COPY.newsletter.placeholder)}
-            aria-label={(siteCopy.newsletter_email_label ?? COPY.newsletter.emailLabel)}
-            autoComplete="email"
-            // `bg-cream` inside a white pill: white-on-white would leave the
-            // field edge as the only thing separating the two, and in the
-            // header that edge is all a reader has to go on.
-            //
-            // min-h-11 (44px) in the compact tone, NOT the 42px this shipped
-            // with — a field and its button are tap targets, and 42px is under
-            // the 44px floor the rest of the network holds to. The button
-            // carries the same pair of values, so both move together or the
-            // row goes ragged. `min-h` rather than `h` so the 16px font this
-            // site forces on form fields below 1024px — to stop iOS zooming
-            // the page on focus — cannot crush them back.
-            className={`w-full min-w-0 sm:flex-1 rounded-full border-[1.5px] border-line bg-cream px-4 text-ink placeholder:text-muted focus:border-brand focus:outline-none ${
-              compact ? 'min-h-11 text-sm' : 'min-h-[46px] text-[15px]'
-            }`}
-          />
+          {/* The country picker sits INSIDE this field, so the field
+              keeps its own border and the picker is not a stray control
+              floating beside it. The wrapper mirrors the width the field
+              carries, so the row lays out exactly as it did. */}
+          <span className="relative flex items-center w-full">
+            <CountrySelect value={country} onChange={setCountry} />
+            <input
+                        type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={(siteCopy.newsletter_placeholder ?? COPY.newsletter.placeholder)}
+              aria-label={(siteCopy.newsletter_email_label ?? COPY.newsletter.emailLabel)}
+              autoComplete="email"
+              // `bg-cream` inside a white pill: white-on-white would leave the
+              // field edge as the only thing separating the two, and in the
+              // header that edge is all a reader has to go on.
+              //
+              // min-h-11 (44px) in the compact tone, NOT the 42px this shipped
+              // with — a field and its button are tap targets, and 42px is under
+              // the 44px floor the rest of the network holds to. The button
+              // carries the same pair of values, so both move together or the
+              // row goes ragged. `min-h` rather than `h` so the 16px font this
+              // site forces on form fields below 1024px — to stop iOS zooming
+              // the page on focus — cannot crush them back.
+              className={`w-full min-w-0 sm:flex-1 rounded-full border-[1.5px] border-line bg-cream px-4 text-ink placeholder:text-muted focus:border-brand focus:outline-none ${
+                compact ? 'min-h-11 text-sm' : 'min-h-[46px] text-[15px]'
+              }`}
+              style={{ paddingLeft: PICKER_PAD }}
+            />
+          </span>
           <button
             type="submit"
             disabled={loading}
