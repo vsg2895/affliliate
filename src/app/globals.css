@@ -183,6 +183,30 @@ body {
   width: max-content;
   align-items: center;
   gap: 28px;
+  /*
+   * ── WHY THIS LAYER IS DECLARED, AND WHY THE TEXT WAS BLURRED ─────────────
+   *
+   * The track slides by a PERCENTAGE of its own width, which lands on a
+   * fractional pixel at almost every frame (measured: -675.282px). Without a
+   * layer of its own, Chrome re-rasterises the glyphs at that sub-pixel offset
+   * on every frame and the whole band renders soft, with a grey fringe down
+   * the left edge of each letter — which is what "the fonts look blurred" on
+   * this site was. The parent `.band` carries a `mask-image`, which forces the
+   * contents to be rasterised as a bitmap, so the effect is at its worst here.
+   *
+   * `will-change: transform` promotes the track to its own compositing layer:
+   * the text is rasterised ONCE at device resolution and then moved as a
+   * texture, so it stays as crisp as the static headings around it. The
+   * 3d translate and the hidden backface keep that layer on the GPU rather
+   * than letting it fall back to a repaint.
+   *
+   * Declared on the element rather than only inside the keyframes, so the
+   * layer exists before the first frame — a `will-change` that appears with
+   * the animation promotes a frame too late and the band flashes soft.
+   */
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
 }
 @media (prefers-reduced-motion: no-preference) {
   .band-track {
@@ -191,10 +215,10 @@ body {
 }
 @keyframes af-band {
   from {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
   to {
-    transform: translateX(-50%);
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
